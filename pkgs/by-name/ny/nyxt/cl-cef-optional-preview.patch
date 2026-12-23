@@ -1,0 +1,31 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -58,6 +58,10 @@
+ if(CL_CEF_PANEL_H MATCHES "SetViewportCutout")
+   target_compile_definitions(cl-cef PRIVATE CL_CEF_HAS_VIEWPORT_CUTOUT)
+ endif()
++file(READ "${CEF_ROOT}/include/cef_browser.h" CL_CEF_BROWSER_H)
++if(CL_CEF_BROWSER_H MATCHES "CaptureDocumentPreview")
++  target_compile_definitions(cl-cef PRIVATE CL_CEF_HAS_CAPTURE_DOCUMENT_PREVIEW)
++endif()
+ add_dependencies(cl-cef libcef_dll_wrapper)
+ target_link_libraries(cl-cef PRIVATE libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS})
+ if(OS_MAC)
+--- a/source/cxx/cl-cef.cc
++++ b/source/cxx/cl-cef.cc
+@@ -5081,6 +5081,7 @@
+     params->SetBool("fromSurface", true);
+     return params;
+   };
++#ifdef CL_CEF_HAS_CAPTURE_DOCUMENT_PREVIEW
+   if (beyond_viewport) {
+     // Paint the document into an offscreen canvas. captureScreenshot resizes
+     // the live view to do this, so it is not used here.
+@@ -5122,6 +5123,7 @@
+       *success = 1;
+     return copy;
+   }
++#endif
+ 
+   bool shot_ok = false;
+   std::string shot = DevToolsCall(record, "Page.captureScreenshot", visible_params, &shot_ok);

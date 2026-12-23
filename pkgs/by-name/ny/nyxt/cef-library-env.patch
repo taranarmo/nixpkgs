@@ -1,0 +1,30 @@
+--- a/source/renderer/cef.lisp
++++ b/source/renderer/cef.lisp
+@@ -139,6 +139,19 @@
+                (setf installed t))
+     installed))
+ 
++(defun configure-env-cef (interface)
++  "Point INTERFACE at the CEF runtime next to CL_CEF_LIBRARY when set."
++  (let ((library (uiop:getenv "CL_CEF_LIBRARY")))
++    (when (and library (plusp (length library)))
++      (let* ((root (uiop:pathname-directory-pathname
++                    (uiop:parse-native-namestring library)))
++             (helper (uiop:merge-pathnames* #p"cl-cef-helper" root)))
++        (when (uiop:file-exists-p helper)
++          (setf (cef:subprocess-path interface) helper
++                (cef:resources-dir-path interface) root
++                (cef:locales-dir-path interface)
++                (uiop:merge-pathnames* #p"locales/" root)))))))
++
+ (defun configure-appimage-cef (interface)
+   "Point INTERFACE at the CEF runtime inside an AppImage.
+ APPDIR is set by the AppImage runtime. Development builds leave the
+@@ -308,6 +321,7 @@
+   (let ((interface browser))
+     (setf cef:*interface* interface)
+     (cleanup-isolated-view-caches interface)
++    (configure-env-cef interface)
+     (configure-appimage-cef interface)
+     (configure-flatpak-cef interface)
+     (configure-macos-cef interface)
